@@ -121,3 +121,40 @@ scripts/deploy.sh · activate.sh · set_key.sh · test_tool.sh                 D
 Test images: `tests/person_bus.jpg` (Ultralytics sample image, AGPL-3.0, used only for detector testing) and `tests/empty_scene_label.jpg`.
 
 License: MIT.
+
+## Current status (13 Dec 2026, honest)
+
+| Part | Status |
+|---|---|
+| Tool server on the real PineaCam (MaixCAM2): `gpio_set`, `gpio_watch_arm/cancel`, `gpio_status`, `gpio_look`, YOLO11n / MiniCPM-V checks, on-board LEDs | **Verified on the device** over HTTP (`scripts/test_tool.sh`, dry runs) |
+| Camera watch rules from live snapshots | Verified at tool level on the device (subject to the single-camera limit below) |
+| Status overlay on the touchscreen | Renderer verified (`feeder_display_overlay.py --render`); it is only drawn while Harness is running |
+| Live **voice** flow (speak → MiniCPM-o 5 → tool call → spoken answer) | **Blocked today:** `minicpm-o5-realtime` returns `404 model_not_found` for this key / binding. The organisers have been notified. Once o5 access is enabled, no code change is needed: activate the profile and start O5 Harness |
+| Fallback `activate.sh --model o4.5` | Tried on 13 Dec 2026: Harness 1.1.7 connected and passed the queue, then the server closed the session with `backend_error`. Not usable as a voice fallback today |
+
+Until o5 works, the demo can be filmed at tool level on the real device: see [VIDEO_FALLBACK.md](VIDEO_FALLBACK.md) and the
+"runnable today" column in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+## Limitations
+
+- The voice conversation depends on MiniCPM-o 5 access (see status above).
+- Only one program can open the camera. If a capture fails with `vi init failed`, reboot the board.
+- `appears` / `disappears` rules fire on a change between checks, and detection depends on light and framing; YOLO11n only knows the 80 COCO classes, other objects go through MiniCPM-V (slower, one cloud call per check).
+- PMOD pins are 3.3 V only; never drive motors, coils or mains loads straight from a pin.
+- Watch-rule images are sent to the MAP API only when MiniCPM-V is used for a check.
+
+## Third-party test image and licence note
+
+`tests/person_bus.jpg` is the Ultralytics sample image "bus" and is **AGPL-3.0**, not MIT. It is included only for offline detector
+testing and is **not needed to run** the project. Because AGPL-3.0 is a copyleft licence, anyone redistributing the repository should
+keep this attribution (or remove the file) and must not present that image as MIT-licensed. The project's own code is MIT
+(see [LICENSE](LICENSE)). `tests/empty_scene_label.jpg` is a generated label image with no people.
+
+## Team / author
+
+Kent Lau (solo) - OpenBMB / ModelBest PineaCam (松果CAM) hackathon, 13 Dec 2026.
+
+## Submission
+
+Submission = real-device demo video (see [DEMO_SCRIPT.md](DEMO_SCRIPT.md)) + this repository, whose README states the models,
+hardware and how to run, with no keys. Form-ready text is prepared separately in the submission package.
