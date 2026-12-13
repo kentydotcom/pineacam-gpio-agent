@@ -13,7 +13,7 @@ touchscreen shows LIGHT / LED / RELAY state, armed rules and every rule that fir
 | Model | Where | What for |
 |---|---|---|
 | **MiniCPM-o 5** (`minicpm-o5-realtime`, MAP `WSS /v1/realtime`) | CPM Harness foreground | Real-time listening / seeing / talking, function calls to our tools |
-| MiniCPM-o 4.5 (`MiniCPM-o-4.5-Realtime`) | optional fallback | `activate.sh --model o4.5`, only if a binding lacks o5 access (not an officially supported Harness foreground) |
+| MiniCPM-o 4.5 (`MiniCPM-o-4.5-Realtime`) | optional fallback | `activate.sh --model o4.5`, only if a binding lacks o5 access. Not an officially supported Harness foreground: in our 13 Dec 2026 test Harness 1.1.7 connected and passed the queue, then the server closed the session with `backend_error`, so the voice demo needs o5 access |
 | **MiniCPM-V-4.7-1B** (MAP `/v1/chat/completions`) | tool server | "Is there a *X* in view?" for objects outside the 80 COCO classes, and `detector: vlm` |
 | **YOLO11n** (`/root/models/yolo11n.mud`, preinstalled) | on-board NPU (AX630C) | Fast local person / cup / bottle / phone … detection for watch rules (no cloud call per frame) |
 
