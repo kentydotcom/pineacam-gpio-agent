@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PineaCam GPIO Agent · 松果开关</title>
+<meta name="description" content="Talk to the camera, and it switches real things on and off. Voice + vision + GPIO on a Sipeed MaixCAM2 (PineaCam) with MiniCPM-o 5, YOLO11n and MiniCPM-V.">
+<style>:root{--bg:#0b1020;--card:#131a30;--fg:#e6ebf5;--mut:#9aa7c2;--acc:#34d399;--acc2:#818cf8}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 Inter,system-ui,"Noto Sans CJK SC","Noto Sans",sans-serif}a{color:var(--acc)}header.nav{position:sticky;top:0;background:#0b1020ee;backdrop-filter:blur(8px);border-bottom:1px solid #1f2a48;z-index:5}header.nav div{max-width:1040px;margin:auto;padding:12px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}header.nav b{margin-right:auto}header.nav a{color:var(--mut);text-decoration:none;font-size:14px}header.nav a:hover{color:#fff}.wrap{max-width:1040px;margin:auto;padding:0 20px}.hero{padding:72px 0 48px;text-align:center;background:radial-gradient(900px 400px at 50% -10%,#1d3a5f55,transparent)}.hero h1{font-size:clamp(34px,6vw,60px);margin:0 0 8px;letter-spacing:-1px}.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}.hero p.sub{font-size:20px;color:var(--mut);max-width:720px;margin:12px auto 28px}.btn{display:inline-block;padding:12px 22px;border-radius:10px;background:var(--acc);color:#04130c;font-weight:700;text-decoration:none;margin:4px}.btn.alt{background:transparent;color:var(--fg);border:1px solid #2b3a63}.tags{margin-top:22px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.tags span{font-size:13px;padding:4px 10px;border-radius:999px;background:#18223f;color:var(--mut);border:1px solid #243158}section{padding:44px 0}h2{font-size:30px;margin:0 0 6px}h2+p.lead{color:var(--mut);margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:20px}.card{background:var(--card);border:1px solid #1f2a48;border-radius:14px;padding:18px}.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--mut);font-size:15px}.card .i{font-size:26px}figure{margin:22px 0;background:#f8fafc;border-radius:16px;padding:10px}figure img{width:100%;height:auto;display:block}figcaption{color:#475569;font-size:13px;padding:6px 8px}.steps{counter-reset:s;list-style:none;padding:0;margin:20px 0}.steps li{counter-increment:s;position:relative;padding:12px 14px 12px 56px;background:var(--card);border:1px solid #1f2a48;border-radius:12px;margin-bottom:10px}.steps li:before{content:counter(s);position:absolute;left:14px;top:10px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04130c;font-weight:800;display:flex;align-items:center;justify-content:center}table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #1f2a48}th{color:var(--mut);font-weight:600;background:#101731}code{background:#18223f;padding:2px 6px;border-radius:6px;font-size:90%}pre{background:#0a0f20;border:1px solid #1f2a48;border-radius:12px;padding:14px;overflow:auto}pre code{background:none;padding:0}.video{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;border:2px dashed #2b3a63;border-radius:16px;color:var(--mut);background:repeating-linear-gradient(45deg,#0e1530,#0e1530 14px,#111a38 14px,#111a38 28px);text-align:center;padding:20px}.note{border-left:4px solid #f59e0b;background:#2a2108;padding:12px 16px;border-radius:8px;color:#fde68a}footer{border-top:1px solid #1f2a48;padding:28px 0;color:var(--mut);font-size:14px;text-align:center}</style></head><body>
+<header class="nav"><div><b>🌲 PineaCam GPIO Agent</b><a href="#what">What</a><a href="#arch">Architecture</a><a href="#how">How it works</a><a href="#stack">Models &amp; hardware</a><a href="#demo">Demo</a><a href="https://github.com/kentydotcom/pineacam-gpio-agent">GitHub</a></div></header>
+<div class="hero"><div class="wrap">
+<h1>松果开关 · <span>Pine Switch</span></h1>
+<p class="sub">Talk to the camera, and it switches real things on and off. Voice in, vision in, GPIO out, on a PineaCam (Sipeed MaixCAM2).</p>
+<a class="btn" href="https://github.com/kentydotcom/pineacam-gpio-agent">View on GitHub</a><a class="btn alt" href="#demo">Demo video</a>
+<div class="tags"><span>OpenBMB PineaCam hackathon · 13 Dec 2026</span><span>MiniCPM-o 5</span><span>YOLO11n on AX630C NPU</span><span>MiniCPM-V-4.7-1B</span><span>MIT</span></div>
+</div></div>
+<div class="wrap">
+<section id="what"><h2>What it does</h2><p class="lead">Say a sentence. The board turns it into a pin change, or a camera rule that waits for something to appear.</p>
+<div class="grid">
+<div class="card"><div class="i">🗣️</div><h3>Voice to hardware</h3><p>"开灯", "flash the LED three times", "switch the relay off now".</p></div>
+<div class="card"><div class="i">👀</div><h3>Camera watch rules</h3><p>"When someone walks in, turn the light on for ten seconds." Fires on appears, disappears, present or absent.</p></div>
+<div class="card"><div class="i">⚡</div><h3>Local first</h3><p>YOLO11n runs on the NPU. MiniCPM-V is called only for objects outside the 80 COCO classes.</p></div>
+<div class="card"><div class="i">🖥️</div><h3>See the state</h3><p>The 2.4" touchscreen shows LIGHT / LED / RELAY, armed rules and the last rule that fired.</p></div>
+<div class="card"><div class="i">🔌</div><h3>No wiring needed</h3><p>Default targets are the board's own white light (B25) and user LED (A6). A relay on B29 is optional.</p></div>
+<div class="card"><div class="i">🔑</div><h3>Keys stay on the board</h3><p>No API keys in the repo. Pins A2, A21/A22 and A28/A29 are refused.</p></div>
+</div></section>
+<section id="arch"><h2>Architecture</h2><p class="lead">Board ↔ CPM Harness ↔ ModelBest MAP cloud ↔ local tool server on port 8793 ↔ GPIO.</p>
+<figure><img src="img/architecture.svg" alt="System architecture diagram"><figcaption>Everything left of the cloud boxes runs on the PineaCam.</figcaption></figure></section>
+<section id="how"><h2>How it works</h2>
+<ol class="steps">
+<li><b>Speak.</b> CPM Harness streams audio to MiniCPM-o 5 over a WebSocket.</li>
+<li><b>Tool call.</b> The model calls <code>gpio_set</code>, <code>gpio_watch_arm</code>, <code>gpio_watch_cancel</code>, <code>gpio_status</code> or <code>gpio_look</code> on <code>gpioagent_server.py</code> (:8793).</li>
+<li><b>Act or watch.</b> Immediate actions go straight to sysfs GPIO. A watch rule checks a snapshot about every second.</li>
+<li><b>Detect.</b> YOLO11n on the NPU, or MiniCPM-V-4.7-1B for non-COCO objects. Two matching frames in a row count as a change.</li>
+<li><b>Switch and show.</b> The pin flips, the overlay updates, and the model speaks the result.</li>
+</ol>
+<figure><img src="img/status-overlay.svg" alt="Illustration of the touchscreen status overlay"><figcaption>Illustration of the status overlay, not a photo.</figcaption></figure>
+<figure><img src="img/wiring.svg" alt="Targets and wiring"><figcaption>3.3 V logic only. Use a resistor with an external LED.</figcaption></figure></section>
+<section id="stack"><h2>Models &amp; hardware</h2>
+<table><tr><th>Model</th><th>Where</th><th>Used for</th></tr>
+<tr><td><code>minicpm-o5-realtime</code></td><td>MAP <code>WSS /v1/realtime</code></td><td>Live listening, seeing, talking, tool calls</td></tr>
+<tr><td><code>MiniCPM-o-4.5-Realtime</code></td><td>MAP, optional fallback</td><td>Connects, but the session ends with backend_error today</td></tr>
+<tr><td><code>MiniCPM-V-4.7-1B</code></td><td>MAP <code>/v1/chat/completions</code></td><td>"Is there an X in view?" for non-COCO objects</td></tr>
+<tr><td><code>YOLO11n</code> (<code>yolo11n.mud</code>)</td><td>AX630C NPU on the board</td><td>Fast local person / cup / bottle detection</td></tr></table>
+<p></p>
+<table><tr><th>Hardware</th><th>Detail</th></tr>
+<tr><td>Board</td><td>PineaCam = Sipeed MaixCAM2, AX630C, Ubuntu 22.04, MaixPy 4.12.6</td></tr>
+<tr><td>I/O</td><td>Camera, 2.4" touchscreen, 2 mics, speaker, Wi-Fi 6, PMOD 20 IO</td></tr>
+<tr><td>GPIO used</td><td>B25 (light), A6 (LED), B29 (relay or external LED)</td></tr></table>
+<p></p><div class="note"><b>Honest status (13 Dec 2026):</b> <code>minicpm-o5-realtime</code> returned 404 for our key today, so the full voice chain was not demonstrated. The tool server, GPIO, YOLO11n and MiniCPM-V checks are verified on the device, and the demo can be driven with <code>curl</code>.</div></section>
+<section id="demo"><h2>Demo video</h2><p class="lead">Real-device recording, 60–90 s.</p>
+<div class="video"><div><b style="font-size:20px">Demo video coming soon</b><br>Real-device recording will be embedded here.<br><a href="https://github.com/kentydotcom/pineacam-gpio-agent/blob/main/DEMO_SCRIPT.md">Read the shot list</a></div></div></section>
+<section id="code"><h2>Run it</h2>
+<pre><code>BOARD=&lt;board-ip&gt; ./scripts/deploy.sh
+BOARD=&lt;board-ip&gt; ./scripts/test_tool.sh gpio
+BOARD=&lt;board-ip&gt; ./scripts/activate.sh</code></pre>
+<p><a class="btn" href="https://github.com/kentydotcom/pineacam-gpio-agent">GitHub repository</a></p></section>
+</div>
+<footer><div class="wrap">Kent G Lau · OpenBMB / ModelBest PineaCam (松果CAM) hackathon, 13 Dec 2026 · code MIT · no API keys in the repo · test image tests/person_bus.jpg is Ultralytics AGPL-3.0</div></footer>
+</body></html>

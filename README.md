@@ -1,12 +1,157 @@
-# PineaCam GPIO Agent · 松果开关 (Pine Switch)
+<!--KL-SHOWCASE-->
+# 🌲 PineaCam GPIO Agent · 松果开关 (Pine Switch)
 
-**Talk to the camera, and it switches real things on and off.** A physical-world voice agent for the OpenBMB **PineaCam (松果CAM)** hackathon:
+![MaixCAM2](https://img.shields.io/badge/board-Sipeed%20MaixCAM2%20(AX630C)-2ea44f) ![Model](https://img.shields.io/badge/voice-MiniCPM--o%205-6f42c1) ![Vision](https://img.shields.io/badge/vision-YOLO11n%20%2B%20MiniCPM--V--4.7--1B-0969da) ![Hackathon](https://img.shields.io/badge/OpenBMB%20PineaCam%20hackathon-13%20Dec%202026-orange) ![License](https://img.shields.io/badge/code-MIT-blue) ![No keys](https://img.shields.io/badge/API%20keys%20in%20repo-none-brightgreen)
+
+> **Talk to the camera, and it switches real things on and off.**
+
+A physical-world voice agent for the OpenBMB **PineaCam (松果CAM)** hackathon:
 you say *"turn on the light when someone walks in"*, *"flash the LED if you see a cup"* or *"switch the relay off now"*, and
 MiniCPM-o 5 (running in CPM Harness on the board) calls our custom HTTP tools. They switch GPIO pins on the MaixCAM2 PMOD
 header straight away, or arm a **camera watch rule** that checks snapshots (on-board YOLO11n on the NPU, or MiniCPM-V for
 anything that is not a COCO class) and fires the GPIO action when the object appears or leaves.
 Works with **no wiring**: the default target is the board's own white illumination LED, and a status overlay on the 2.4"
 touchscreen shows LIGHT / LED / RELAY state, armed rules and every rule that fires.
+
+**Kent G Lau** (solo) · OpenBMB / ModelBest PineaCam hackathon, 13 Dec 2026 · [MIT License](LICENSE)
+
+**Landing page:** [site/](site/) (static page, Fly.io app `pineacam-gpio-agent-kl`; live URL https://pineacam-gpio-agent-kl.fly.dev once deployed, see [Landing page](#landing-page-flyio)) · **Demo script:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md) · **Video fallback:** [VIDEO_FALLBACK.md](VIDEO_FALLBACK.md)
+
+## 中文简介
+
+**松果开关**：对着 PineaCam 说话，它就去开关真实的东西。例如"开灯"、"有人进来就把灯打开十秒"、"看到杯子就闪一下指示灯"。
+语音由 MiniCPM-o 5（CPM Harness）理解并调用我们的 HTTP 工具（板上 8793 端口），工具直接控制 MaixCAM2 的 GPIO，
+或设置"摄像头监视规则"：板载 YOLO11n（NPU）本地检测，COCO 之外的物体交给 MiniCPM-V-4.7-1B。
+**无需接线**也能演示：默认目标是板载白色补光灯和用户指示灯，2.4 寸屏幕会显示 LIGHT / LED / RELAY 状态、已设置的规则和刚触发的规则。
+**诚实说明**：今天 `minicpm-o5-realtime` 对我们的密钥返回 404，语音整链未能实机跑通；工具层、GPIO、YOLO 与 MiniCPM-V 检查已在真机上验证（见下文状态表）。
+
+## At a glance
+
+| | |
+|---|---|
+| **Problem** | Smart-home switches need an app, a hub or a cloud account. A camera that sees *and* hears has no direct way to act on the room. |
+| **Solution** | One AI camera board: voice in, vision in, GPIO out. A language model turns a sentence into a tool call; the board does the rest locally. |
+| **Voice model** | MiniCPM-o 5 (`minicpm-o5-realtime`) through CPM Harness |
+| **Vision** | YOLO11n on the AX630C NPU (no cloud call per frame), MiniCPM-V-4.7-1B for non-COCO objects |
+| **Outputs** | B25 white light · A6 user LED · B29 relay or external LED · any free PMOD pin |
+| **Keys in repo** | None |
+
+## Features
+
+- 🗣️ **Voice to hardware.** "开灯", "flash the LED three times", "switch the relay off now" become `gpio_set` calls.
+- 👀 **Camera watch rules.** "When someone walks in, turn the light on for ten seconds" arms a rule that fires on *appears / disappears / present / absent*.
+- ⚡ **Local first.** YOLO11n runs on the NPU; MiniCPM-V is called only for objects outside the 80 COCO classes.
+- 🖥️ **See the state.** Touchscreen overlay shows LIGHT / LED / RELAY, armed rules and the last fired event, even with nothing wired.
+- 🔌 **No wiring needed.** Targets `light` (B25) and `led` (A6) are on the board. `relay` (B29) is an optional external module.
+- 🛡️ **Safe pins.** Key pins, UART4 and the serial console are refused. Everything is 3.3 V logic.
+- 🔑 **Keys stay on the board.** Git-ignored env file, never in the repo.
+
+![System architecture](docs/img/architecture.svg)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Board["PineaCam · Sipeed MaixCAM2 (AX630C)"]
+    MIC["Mic + speaker"] --> H["CPM / O5 Harness 1.1.7"]
+    CAM["Camera (one process at a time)"] --> FEED["feeder_camera_snap.py"]
+    FEED --> H
+    H -->|"HTTP tool call"| S["gpioagent_server.py :8793"]
+    S --> W["Watch loop ~1 s"]
+    W --> Y["YOLO11n NPU worker"]
+    S --> G["gpio_hw.py sysfs"]
+    S -->|"state.json"| D["feeder_display_overlay.py"]
+    D --> LCD["2.4 in touchscreen"]
+    G --> OUT["B25 light · A6 LED · B29 relay"]
+  end
+  subgraph Cloud["ModelBest MAP · api.modelbest.cn"]
+    O5["minicpm-o5-realtime · WSS /v1/realtime"]
+    V["MiniCPM-V-4.7-1B · /v1/chat/completions"]
+  end
+  H <-->|"WSS voice + tool calls"| O5
+  W -->|"non-COCO objects only"| V
+```
+
+## What a voice command does
+
+```mermaid
+sequenceDiagram
+  actor Kent
+  participant H as CPM Harness (board)
+  participant O5 as MiniCPM-o 5 (MAP cloud)
+  participant S as gpioagent_server :8793
+  participant Y as YOLO11n (NPU)
+  participant P as GPIO / LEDs
+  Kent->>H: "turn on the light when someone walks in, for ten seconds"
+  H->>O5: audio stream (WSS)
+  O5-->>H: tool call gpio_watch_arm {object: person, when: appears, target: light, action: on, hold_s: 10}
+  H->>S: POST /watch_arm
+  S-->>H: "rule 1 armed"
+  H-->>Kent: spoken confirmation
+  loop every ~1 s
+    S->>Y: snapshot
+    Y-->>S: detections
+  end
+  Note over S,Y: person seen in 2 frames in a row = appears
+  S->>P: B25 on
+  S->>S: update state.json (overlay)
+  S->>P: B25 off after 10 s
+```
+
+## Watch-rule lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Armed: gpio_watch_arm
+  Armed --> Checking: every ~1 s
+  Checking --> Armed: no change
+  Checking --> Fired: object appears or disappears (2 matching frames)
+  Fired --> Holding: action on, hold_s set
+  Fired --> Armed: persistent rule
+  Holding --> Armed: hold_s elapsed, action reverted
+  Fired --> [*]: once = true
+  Armed --> [*]: gpio_watch_cancel
+```
+
+```mermaid
+flowchart TD
+  A["Rule due"] --> B{"Object in the 80 COCO classes?"}
+  B -->|"yes (default)"| C["YOLO11n on the NPU, no cloud call"]
+  B -->|"no, or detector = vlm"| D["MiniCPM-V-4.7-1B via MAP"]
+  C --> E{"State changed since last check?"}
+  D --> E
+  E -->|"yes"| F["gpio action + overlay + event log"]
+  E -->|"no"| G["wait for next check"]
+```
+
+## Deployment topology
+
+```mermaid
+flowchart LR
+  L["Laptop (same Wi-Fi)"] -->|"ssh: scripts/deploy.sh, activate.sh"| B["PineaCam /root/gpioagent"]
+  B -->|"systemd gpioagent.service :8793"| S["tool server"]
+  B -->|"WSS + HTTPS"| M["api.modelbest.cn (MAP)"]
+  S --> P["PMOD header B25 / A6 / B29"]
+  P --> R["Relay module or LED + resistor"]
+  GH["GitHub (this repo)"] -.->|"git clone"| L
+  FLY["Fly.io static landing page (site/)"] -.->|"links to"| GH
+```
+
+## Hardware at a glance
+
+![Targets and wiring](docs/img/wiring.svg)
+
+![Status overlay illustration](docs/img/status-overlay.svg)
+
+*The overlay above is an illustration drawn from the renderer's layout, not a photo.*
+
+| Part | Detail |
+|---|---|
+| Board | PineaCam = **Sipeed MaixCAM2**, Axera **AX630C**, Ubuntu 22.04, MaixPy 4.12.6, 447 MB RAM |
+| Audio | 2 mics + speaker (used by CPM Harness) |
+| Vision | Camera, 2.4" touchscreen |
+| Network | Wi-Fi 6 |
+| GPIO | PMOD header, 20 IO, **3.3 V only**. Pins used: **B25**, **A6**, **B29** |
 
 ## Models used
 
@@ -105,6 +250,16 @@ If a capture fails with `vi init failed` the camera is stuck: reboot the board.
 `GPIOAGENT_ACTIVE_LOW`, `GPIOAGENT_VLM_MODEL`, `GPIOAGENT_WATCH_INTERVAL`, `GPIOAGENT_YOLO_CONF`, `GPIOAGENT_PORT` (8793).
 Realtime model for the profile: `activate.sh --model o5|o4.5|<model id>`.
 
+Example env file on the board (placeholder only, never commit the real one):
+
+```bash
+# /root/gpioagent/gpioagent.env  (chmod 600, git-ignored)
+MAP_API_KEY=<your-personal-MAP-key>   # from https://platform.modelbest.cn/ -> API Keys, or use scripts/set_key.sh
+GPIOAGENT_PIN_LIGHT=B25
+GPIOAGENT_PIN_RELAY=B29
+GPIOAGENT_ACTIVE_LOW=                 # e.g. relay for active-low relay modules
+```
+
 ## Repository layout
 
 ```text
@@ -158,3 +313,37 @@ Kent Lau (solo) - OpenBMB / ModelBest PineaCam (松果CAM) hackathon, 13 Dec 202
 
 Submission = real-device demo video (see [DEMO_SCRIPT.md](DEMO_SCRIPT.md)) + this repository, whose README states the models,
 hardware and how to run, with no keys. Form-ready text is prepared separately in the submission package.
+
+## Demo script, o5 access and the curl fallback
+
+- **Demo script:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md), a 60–90 s shot list with a "runnable today" column. Fallback filming notes: [VIDEO_FALLBACK.md](VIDEO_FALLBACK.md).
+- **o5 access status (13 Dec 2026):** `minicpm-o5-realtime` returned **404 model_not_found** for our key and binding today; the organisers have been notified. The o4.5 fallback connects (HTTP 101) but the server closes the session with `backend_error`.
+- **Curl-driven fallback:** every voice tool is a plain HTTP endpoint on the board, so the demo can be driven without the live voice session. Same code path as Harness tool calls:
+
+```bash
+curl -s -XPOST localhost:8793/gpio_set  -d '{"target":"light","action":"blink","times":5}'
+curl -s -XPOST localhost:8793/watch_arm -d '{"object":"person","when":"appears","target":"light","action":"on","hold_s":10}'
+curl -s -XPOST localhost:8793/status    -d '{}'
+```
+
+```mermaid
+flowchart LR
+  V["Voice (needs o5 access)"] --> H["CPM Harness"] --> T["HTTP tool :8793"]
+  C["curl / scripts/test_tool.sh (works today)"] --> T
+  T --> G["GPIO + watch rules + overlay"]
+```
+
+## Landing page (Fly.io)
+
+[site/](site/) holds a single static landing page (hero, what it does, architecture, how it works, models and hardware, video placeholder), served by nginx on the smallest Fly machine with auto-stop.
+
+```bash
+cd site && fly deploy        # app: pineacam-gpio-agent-kl  ->  https://pineacam-gpio-agent-kl.fly.dev
+```
+
+## Credits
+
+- **OpenBMB / ModelBest**: MiniCPM-o 5, MiniCPM-V-4.7-1B, CPM Harness and the MAP API. **Sipeed**: MaixCAM2 and MaixPy.
+- **Ultralytics**: YOLO11 (the on-board `yolo11n.mud` is the preinstalled MaixPy build). The test image `tests/person_bus.jpg` is the Ultralytics sample "bus" image, licensed **AGPL-3.0**, not MIT; it is only for offline detector tests.
+- PineaCam hackathon docs: https://github.com/TheNight-Watch/pineacam-docs
+- Code: Kent G Lau, MIT. Diagrams in `docs/img/` are original SVG illustrations.
