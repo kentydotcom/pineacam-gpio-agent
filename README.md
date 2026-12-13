@@ -15,7 +15,7 @@ touchscreen shows LIGHT / LED / RELAY state, armed rules and every rule that fir
 
 **Kent G Lau** (solo) · OpenBMB / ModelBest PineaCam hackathon, 13 Dec 2026 · [MIT License](LICENSE)
 
-**Landing page:** [site/](site/) (static page, Fly.io app `pineacam-gpio-agent-kl`; live URL https://pineacam-gpio-agent-kl.fly.dev once deployed, see [Landing page](#landing-page-flyio)) · **Demo script:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md) · **Video fallback:** [VIDEO_FALLBACK.md](VIDEO_FALLBACK.md)
+**Landing page:** [site/](site/) (static page, Fly.io app `pineacam-gpio-agent-kl`; live at <https://pineacam-gpio-agent-kl.fly.dev>, see [Landing page](#landing-page-flyio)) · **Demo script:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md) · **Video fallback:** [VIDEO_FALLBACK.md](VIDEO_FALLBACK.md)
 
 ## 中文简介
 
@@ -336,6 +336,8 @@ flowchart LR
 ## Landing page (Fly.io)
 
 [site/](site/) holds a single static landing page (hero, what it does, architecture, how it works, models and hardware, video placeholder), served by nginx on the smallest Fly machine with auto-stop.
+
+**Live:** <https://pineacam-gpio-agent-kl.fly.dev>
 
 ```bash
 cd site && fly deploy        # app: pineacam-gpio-agent-kl  ->  https://pineacam-gpio-agent-kl.fly.dev
