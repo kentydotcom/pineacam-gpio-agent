@@ -72,6 +72,16 @@ def harness_running():
     return subprocess.run(["pgrep", "-x", "o5-harness-rs"], stdout=subprocess.DEVNULL).returncode == 0
 
 
+def feeder_running():
+    """A snapshot camera feeder (ours or a sibling project's) still owns the camera. Harness 1.1.7 exits within
+    ~3 s when the o5 session fails (404) but leaves its camera feeder running, so check the feeder itself."""
+    return subprocess.run(["pgrep", "-f", "feeder_camera_snap.py"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def camera_owned_by_feeder():
+    return harness_running() or feeder_running()
+
+
 def live_snap_dir():
     """Snapshot dir of the camera feeder in the live Harness config. Our feeder uses /tmp/gpioagent; sibling
     PineaCam projects built on the same snapshot-feeder pattern use /tmp/<project> for /root/<project>/feeder."""
@@ -110,12 +120,12 @@ def grab_jpeg(max_age=0.3):
         if _last_frame["jpeg"] and time.time() - _last_frame["at"] < max_age:
             return _last_frame["jpeg"], _last_frame["src"]
         os.makedirs(RUN, exist_ok=True)
-        snap_dir = live_snap_dir() if harness_running() else RUN
+        snap_dir = live_snap_dir() if camera_owned_by_feeder() else RUN
         req, out = os.path.join(snap_dir, "snap.req"), os.path.join(snap_dir, "snap.jpg")
         fake = FAKE or (open(os.path.join(RUN, "fake_frame")).read().strip() if os.path.exists(os.path.join(RUN, "fake_frame")) else "")
         if fake:
             data, src = open(fake, "rb").read(), "fake:" + os.path.basename(fake)
-        elif harness_running():
+        elif camera_owned_by_feeder():
             t0 = time.time()
             open(req, "w").write(str(t0))
             data = None
