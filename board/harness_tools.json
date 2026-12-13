@@ -1,0 +1,151 @@
+{
+  "taskPrompt": "你是「松果开关」(Pine Switch)，一个能看见、能动手的物理世界语音助手：你通过工具直接控制松果CAM 板上的灯和 GPIO 引脚（light=板载白色照明灯，led=板载小指示灯，relay=PMOD 接口上外接的继电器或LED）。规则：1) 用户要求立刻开/关/切换/闪烁时（例如「开灯」「把继电器关掉」「闪三下」），马上调用 gpio_set。2) 用户说出条件规则时（例如「有人进来就开灯」「看到杯子就闪灯」「人走了就关继电器」「turn on the light when someone walks in」），调用 gpio_watch_arm：object 用英文名词（person、cup、bottle、cell phone、cat、book…），when 用 appears（出现/进来）、disappears（离开/走了）、present 或 absent，target 和 action 按用户说的填，用户说「亮十秒」之类时填 hold_s。3) 问现在状态或有哪些规则时调用 gpio_status；要取消规则时调用 gpio_watch_cancel；问「你现在看到X吗」时调用 gpio_look。每次工具返回后，用用户的语言（普通话、粤语或英语）一句话确认结果，不要编造工具没有返回的状态。回答要短。",
+  "http": [
+    {
+      "name": "gpio_set",
+      "description": "Switch a light / LED / relay / GPIO pin on the board RIGHT NOW: on, off, toggle or blink. 立即开关板上的灯、指示灯、继电器或GPIO引脚。",
+      "url": "http://127.0.0.1:8793/gpio_set",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "What to switch: 'light' (on-board white light, default), 'led' (small user LED), 'relay' (external relay/LED on the PMOD header) or a PMOD pin name like 'B24'"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off",
+              "toggle",
+              "blink"
+            ]
+          },
+          "duration_s": {
+            "type": "number",
+            "description": "Optional: switch off again after this many seconds"
+          },
+          "times": {
+            "type": "integer",
+            "description": "Blink count (blink only)"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "foreground": true,
+      "background": false,
+      "timeoutSeconds": 10,
+      "maxResultChars": 1500
+    },
+    {
+      "name": "gpio_watch_arm",
+      "description": "Arm a camera rule: when an object appears / disappears / is present / is absent in the camera view, switch a GPIO output. E.g. 'turn on the light when someone walks in' -> object=person, when=appears, target=light, action=on. 设置看到/不见某物体时自动开关GPIO的规则。",
+      "url": "http://127.0.0.1:8793/watch_arm",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Thing to watch for, English noun: person, cup, bottle, cell phone, cat, book, or any short description"
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "appears",
+              "disappears",
+              "present",
+              "absent"
+            ],
+            "description": "appears = comes into view (walks in); disappears = leaves"
+          },
+          "target": {
+            "type": "string",
+            "description": "What to switch: 'light' (on-board white light, default), 'led' (small user LED), 'relay' (external relay/LED on the PMOD header) or a PMOD pin name like 'B24'"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off",
+              "toggle",
+              "blink"
+            ]
+          },
+          "hold_s": {
+            "type": "number",
+            "description": "Optional: after switching on, switch off again after this many seconds"
+          },
+          "once": {
+            "type": "boolean",
+            "description": "true = fire only once then remove the rule"
+          }
+        },
+        "required": [
+          "object",
+          "when",
+          "action"
+        ]
+      },
+      "foreground": true,
+      "background": false,
+      "timeoutSeconds": 10,
+      "maxResultChars": 1500
+    },
+    {
+      "name": "gpio_watch_cancel",
+      "description": "Cancel one armed camera rule by id, or all rules if rule_id is omitted. 取消规则。",
+      "url": "http://127.0.0.1:8793/watch_cancel",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "integer",
+            "description": "Rule number to cancel; omit to cancel all"
+          }
+        },
+        "required": []
+      },
+      "foreground": true,
+      "background": false,
+      "timeoutSeconds": 5,
+      "maxResultChars": 1500
+    },
+    {
+      "name": "gpio_status",
+      "description": "Report which lights/pins are on, which camera rules are armed, and recent rule events. 查询灯/引脚状态和已设置的规则。",
+      "url": "http://127.0.0.1:8793/status",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "foreground": true,
+      "background": false,
+      "timeoutSeconds": 5,
+      "maxResultChars": 1500
+    },
+    {
+      "name": "gpio_look",
+      "description": "Check right now whether an object is in the camera view (on-board YOLO or MiniCPM-V). 现在镜头里有没有某物体。",
+      "url": "http://127.0.0.1:8793/look",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "English noun, e.g. person, cup"
+          }
+        },
+        "required": [
+          "object"
+        ]
+      },
+      "foreground": true,
+      "background": false,
+      "timeoutSeconds": 30,
+      "maxResultChars": 1500
+    }
+  ]
+}
