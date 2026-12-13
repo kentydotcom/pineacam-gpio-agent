@@ -15,6 +15,47 @@ import json, os, shutil, subprocess, sys, time
 MODE, MODEL = os.environ["MODE"], os.environ["MODEL"]
 LIVE, D = "/root/o5_config.json", "/root/gpioagent"
 PROFILE, MARK = D + "/o5_config.gpioagent.json", D + "/last_backup"
+
+ENV_FILES = ["/root/medlabel/medlabel.env", "/root/gpioagent/gpioagent.env",
+             "/root/seeingeye/seeingeye.env", "/root/tutor/tutor.env"]
+
+
+def board_key():
+    """Personal MAP key stored on the board by any project's set_key.sh (never in the repo)."""
+    for env in ENV_FILES:
+        try:
+            for line in open(env, encoding="utf-8"):
+                if line.startswith("MAP_API_KEY="):
+                    k = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if k:
+                        return k
+        except OSError:
+            pass
+    return ""
+
+
+def carry_key(path=LIVE):
+    """If the live config has an empty foreground.apiKey, fill it from the board-side env files."""
+    try:
+        c = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    fg = c.setdefault("foreground", {})
+    if fg.get("apiKey"):
+        return
+    k = board_key()
+    if not k:
+        return
+    fg["apiKey"] = k
+    tmp = path + ".tmp"
+    old = os.umask(0o077)
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(c, f, ensure_ascii=False, indent=2)
+    os.umask(old)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+    print("carried the personal MAP key from the board env files into foreground.apiKey")
+
 def live_is_ours():
     try:
         return "/root/gpioagent/" in json.load(open(LIVE))["device"].get("cameraFeederPath", "")
@@ -37,6 +78,7 @@ if MODE == "restore":
         os.remove(LIVE); print("removed GPIO Agent config; Harness falls back to config.example.json")
     else:
         shutil.copy2(bak, LIVE); os.chmod(LIVE, 0o600); print("restored", bak, "->", LIVE)
+        carry_key()
     os.remove(MARK)
     sys.exit(0)
 subprocess.run([sys.executable, D + "/build_profile.py", "--model", MODEL] + ([] if os.environ.get("OVERLAY") == "1" else ["--no-overlay"]), check=True)
